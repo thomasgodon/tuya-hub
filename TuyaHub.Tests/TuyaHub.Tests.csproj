@@ -15,6 +15,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\TuyaHub\TuyaHub.csproj" />
     <ProjectReference Include="..\TuyaHub.Domain\TuyaHub.Domain.csproj" />
     <ProjectReference Include="..\TuyaHub.Infrastructure\TuyaHub.Infrastructure.csproj" />
   </ItemGroup>

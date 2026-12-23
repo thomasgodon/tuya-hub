@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
 using TuyaHub.Application.Abstractions;
+using TuyaHub.Application.Health;
 using TuyaHub.Domain;
 using TuyaHub.Domain.ValueObjects;
 using TuyaHub.Infrastructure.Options;
@@ -37,6 +38,7 @@ internal sealed class TuyaConnection(
     TimeSpan backoffInitial,
     TimeSpan backoffMax,
     IDeviceStateIngestionService ingestion,
+    HubHeartbeat heartbeat,
     ILogger logger)
 {
     /// <summary>Monotonic timestamp (ms) of the last inbound byte; drives the liveness watchdog.</summary>
@@ -64,6 +66,9 @@ internal sealed class TuyaConnection(
 
         while (!cancellationToken.IsCancellationRequested)
         {
+            // Every attempt, also while the device is away: an offline fan is not a hub that hangs.
+            heartbeat.Beat(name.Value);
+
             try
             {
                 await ConnectAsync(cancellationToken);
@@ -373,6 +378,7 @@ internal sealed class TuyaConnection(
         while (!cancellationToken.IsCancellationRequested)
         {
             await Task.Delay(checkInterval, cancellationToken);
+            heartbeat.Beat(name.Value);
 
             var idle = Environment.TickCount64 - _lastInboundTicks;
             if (idle > livenessTimeout.TotalMilliseconds)

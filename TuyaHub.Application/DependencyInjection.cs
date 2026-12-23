@@ -1,6 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using TuyaHub.Application.Abstractions;
 using TuyaHub.Application.Dashboard;
+using TuyaHub.Application.Health;
 
 namespace TuyaHub.Application;
 
@@ -16,6 +18,10 @@ public static class DependencyInjection
         services.AddMediatR(cfg => cfg.RegisterServicesFromAssembly(typeof(DependencyInjection).Assembly));
         services.AddSingleton<IDeviceStateIngestionService, DeviceStateIngestionService>();
         services.AddSingleton<IDeviceSnapshotBroadcaster, DeviceSnapshotBroadcaster>();
+
+        // Whether every device's connection loop still moves (GET /health).
+        services.TryAddSingleton(TimeProvider.System);
+        services.AddSingleton<HubHeartbeat>();
 
         return services;
     }

@@ -361,6 +361,14 @@ The host ships as a container (`Dockerfile`, `docker-compose.yml`, `.env.example
   first: `docker build -t tuya-hub:local .` then
   `docker run --rm --network host --env-file .env tuya-hub:local`.
 
+## Health check
+
+`TuyaHub.Application/Health/HubHeartbeat` holds the last sign of life of the hub's own loops. `TuyaConnectionManager` calls `Watch` per device; `TuyaConnection` calls `Beat` on every connect attempt and every watchdog tick, so a supervision loop that ended (only a log line otherwise) shows. `GET /health` (`TuyaHub/Health/HealthEndpoint`, mapped with the dashboard) answers 200, or 503 naming the stalled loop; the limit is 2 minutes or three times the loop's normal pause. The Dockerfile's `HEALTHCHECK` runs `dotnet TuyaHub.dll --healthcheck` (`HealthProbe`): it reads the same configuration, asks `/health` on the dashboard port and starts nothing else; with the dashboard off it returns 0.
+
+- **It is about the hub, not about its connections.** Beat on every pass, failed ones included. Never let an offline device or broker make it unhealthy: Traefik drops the route of an unhealthy container, and the dashboard with it.
+- A new long-running loop that the hub cannot do without gets its own `Watch` and `Beat`.
+- Tests: `HealthTests` (heartbeat, the real endpoint on a loopback port, the probe's exit codes).
+
 ## Releasing (Docker publish)
 
 Images are published to **GitHub Container Registry** (`ghcr.io/thomasgodon/tuya-hub`) by
